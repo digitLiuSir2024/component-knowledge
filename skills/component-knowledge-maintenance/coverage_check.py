@@ -416,4 +416,4 @@ def validate(identity, plan):
                     and isinstance(request.get("requestId"), str) and request["requestId"].strip()
                     and "expectedPendingDraft" in request, f"{key} 提交身份、requestId 或草稿基准缺失")
     payload = json.dumps([page, expected, plan], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(payload.encode()).hexdigest()
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()

@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import sys
 
 from coverage_check import scope
 
@@ -24,7 +25,7 @@ def location(path, source, offset):
 
 
 def enrich_rates(metrics, path):
-    source = path.read_text()
+    source = path.read_text(encoding="utf-8")
     getters = {getter: field for field, getter in GETTER_MAPPING.findall(source)}
     variables = dict(ASSIGNMENT.findall(source))
     for match in RATE.finditer(source):
@@ -45,7 +46,7 @@ DTO_FIELD = re.compile(
 def dto_fields(path, prefix, active=()):
     if path in active:
         raise ValueError(f"DTO 循环引用，需人工盘点：{path}")
-    source = path.read_text()
+    source = path.read_text(encoding="utf-8")
     fields = {}
     for match in DTO_FIELD.finditer(source):
         field_type = match["type"]
@@ -70,7 +71,7 @@ def component_tags(source):
 
 
 def state_links(snapshot, project_root, page_path, target):
-    page = page_path.read_text()
+    page = page_path.read_text(encoding="utf-8")
     tracks = {}
     for control in component_tags(page):
         control_id, props = control.groups()
@@ -105,7 +106,7 @@ def trace_state_links(snapshot, project_root, page_path, page, control, setter, 
                     parent_path = project_root / snapshot["components"][parent_id]["source"]
                     target_matches = any(
                         child[1] == target and re.search(r"=\{" + re.escape(prop[1]) + r"\}", child[2])
-                        for child in component_tags(parent_path.read_text())
+                        for child in component_tags(parent_path.read_text(encoding="utf-8"))
                     )
                 if target_matches and control_id != target:
                     tracks[f"{control_id}:{state[1]}:{target}"] = (
@@ -116,6 +117,8 @@ def trace_state_links(snapshot, project_root, page_path, page, control, setter, 
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="strict", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--project-root", type=Path, required=True)
@@ -131,12 +134,12 @@ def main():
     dto_inputs = {key: (Path(request), Path(response)) for key, request, response in args.dto}
     if len(dto_inputs) != len(args.dto):
         parser.error("接口 DTO 参数重复")
-    snapshot = json.loads(args.snapshot.read_text())
+    snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
     discovery = {}
     used_dtos = set()
     for entry in scope(snapshot["pageIdentity"], args.root, snapshot):
         path = args.project_root / entry["source"]
-        source = path.read_text()
+        source = path.read_text(encoding="utf-8")
         metrics = {}
         for series in SERIES.finditer(source):
             for field in SERIES_FIELD.finditer(series[1]):
@@ -160,7 +163,7 @@ def main():
             }
             used_dtos.add(key)
     if args.observations:
-        observations = json.loads(args.observations.read_text())
+        observations = json.loads(args.observations.read_text(encoding="utf-8"))
         if not isinstance(observations, list):
             parser.error("运行证据须为数组")
         for observation in observations:
@@ -182,7 +185,7 @@ def main():
     if dto_inputs.keys() - used_dtos:
         parser.error("DTO 对应接口不在提取范围：" + ", ".join(sorted(dto_inputs.keys() - used_dtos)))
     if args.check_plan:
-        plan = json.loads(args.check_plan.read_text())
+        plan = json.loads(args.check_plan.read_text(encoding="utf-8"))
         if plan.get("root") != args.root or plan.get("registrySnapshot") != snapshot:
             parser.error("计划与提取输入的范围或快照不一致")
         for component, sections in discovery.items():
