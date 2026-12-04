@@ -10,7 +10,7 @@
 
 用首次提交工具传原始 `sourceRevision` 和同一有序接口列表。组件正文候选使用 `COMPONENT CREATE`，`objectId` 为 `new:component`，两项版本字段均为 null，`content.componentId` 仍为页面内组件 ID。指向新组件的 `APPLICABILITY.content.targetId`（仅当 targetType 为 COMPONENT）和 `COMPONENT_RELATION.content.targetComponentId` 可用同一临时键。本组件的 INTERACTION.content.componentId 必须使用正式数据库 ID。首次登记前仍要查完交互证据，标为已取证、待正式 ID。登记及回读后，用正式 ID 重读基准和现有草稿，合并交互及其依赖候选，重新校验并取得审批。其他对象按自身契约填写。首次草稿保存时建立组件登记，草稿随后被丢弃时登记保留。遇基准冲突时重新读取，再按最新登记和草稿合并规则处理。
 
-通过 MCP 回读草稿，核对请求的四项业务身份、草稿的正式组件数据库 ID 和 `beforeObjects` 中的 COMPONENT 身份。以该数据库 ID 对实际发送的候选副本应用契约映射，比较 `CREATE → UPDATE`、组件对象 ID 和上述目标引用，按 changeId 逐项核对其他字段。汇报登记结果及已验证的映射。
+通过 MCP 回读草稿，核对四项业务身份、正式组件数据库 ID 和 `beforeObjects` 中的 COMPONENT 身份。对实际发送的候选副本应用契约映射，比较 `CREATE → UPDATE`、组件对象 ID 和目标引用，按 changeId 核对其他字段。后续交互候选复用首轮证据，只对正式 ID、变动的证据和受影响候选补做取证或映射，再按上段重读基准、校验和审批。
 
 ## 3. 提交前汇总与用户审批
 

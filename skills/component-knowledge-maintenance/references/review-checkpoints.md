@@ -2,7 +2,7 @@
 
 ## 1. 记录待查线索
 
-从注册表、组件装配、调用点和计算表达式先记录线索，再填写 review。coveragePlan.discovery 使用组件 ID 为键，每个组件下填 metrics、interactions、interfaces 三个字典，键为稳定盘点键，值为来源位置。登记接口键为 direct:接口 ID 或 upstream:接口 ID。新发现接口也使用对应角色键。即使某类无项目也填空字典。先运行只读提取器，再运行适用的项目自动观测。输入使用本次核实的快照 JSON。
+从注册表、组件装配、调用点和计算表达式先记录线索，再填写 review。coveragePlan.discovery 使用组件 ID 为键，每个组件下填 metrics、interactions、interfaces 三个字典，键为稳定盘点键，值为来源位置。登记接口键为 direct:接口 ID 或 upstream:接口 ID。新发现接口也使用对应角色键。即使某类无项目也填空字典。用本次核实的快照和目标范围运行只读提取器，整页使用 `--root page`。
 
 ```shell
 python3 extract_review_clues.py --snapshot snapshot.json --project-root /path/to/frontend --root ComponentId --rate-source /path/to/MetricService.java
@@ -10,7 +10,7 @@ python3 extract_review_clues.py --snapshot snapshot.json --project-root /path/to
 
 按语言和代码结构选择输入。提取器支持注册表接口、TypeScript 常量字段元组、Java 显式 rate 调用和访问器关联。传 `--page-source` 可追踪 React 本地状态、引用该状态的异步调用和组件属性传递。传可重复的 `--dto 接口键 请求DTO.java 响应DTO.java` 可提取同目录对象、列表及无前缀的 `@JsonUnwrapped`。接口响应数据默认从 `response.data` 起算，按实际服务确认外层结构。
 
-对全局状态、自定义事件、动态路由或运行时序列化，优先使用项目已有的只读观测能力自动取证。实际运行得到的联动可通过 `--observations runtime-observations.json` 合入线索。每项包括稳定键 `key`、`sourceComponent`、`targetComponent`、`triggerEvidence`、`effectEvidence`。后两项引用自动记录的触发与响应位置，例如同次操作的事件和请求或状态记录。采集器按项目环境运行，本脚本负责合并、范围校验和防遗漏。空结果或解析失败不能证明无联动，须继续尝试可用观测；仍无法取得时在评审项记录路径、能力缺口和所需证据。
+静态证据不足且结果会影响处置时，使用已有只读观测验证具体链路。运行证据可通过 `--observations runtime-observations.json` 合入线索，每项包含 `key`、`sourceComponent`、`targetComponent`、`triggerEvidence`、`effectEvidence`。观测为空或失败时，将未证实的链路记为缺口。
 
 审批前使用同样的提取参数追加 `--check-plan coverage-plan.json`，从源码和实际观测重新生成线索并核对计划保留了这些键。覆盖校验随后检查这些线索都有处置结果。
 
@@ -24,7 +24,7 @@ python3 extract_review_clues.py --snapshot snapshot.json --project-root /path/to
 
 ## 3. 对照脚本线索和代码
 
-读取组件装配、回调、请求、服务逻辑、查询与序列化，逐项判断脚本输出，并独立找出只看脚本可能漏掉的计算、条件、联动或字段。每笔指标、联动、接口和接口字段记录都附 `codeCheck`，包含 `status`、`source`（实际阅读的代码位置）和 `finding`（代码证明了什么，或仍缺什么）。
+对照直接相关的实现核实脚本线索，补录漏项。同一实现的 DTO 字段清单和已核实证据可在组件间复用，逐组件确认用途和差异。每笔指标、联动、接口和接口字段记录都附 `codeCheck`，包含 `status`、`source`（已核实的代码位置）和 `finding`（代码证明了什么，或仍缺什么）。
 
 | 状态 | 用法 |
 | --- | --- |

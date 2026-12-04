@@ -27,11 +27,9 @@ description: Use when the user explicitly asks to organize or update a component
 
 沿前端装配、状态、回调和请求追到后端路由、业务计算、查询、DTO、校验与序列化。分别列出直接接口、上游接口及新发现的接口。用已核实的有序方法和服务地址调用 [read_component_knowledge](references/contracts/read-component-knowledge.md)，不传 meta。涉及交互与联动时，用 [read_component_interactions](references/contracts/interaction-graph.md) 读取当前或指定版本交互图，以版本图而非旧表为取证基准。接口列表变化时，用更新后的有序清单重新读取，核对新接口及最新存量；首次基线使用新 sourceRevision。若候选或基准已经获批且发生变化，重新校验和审批。
 
-优先运行适用的源码提取器和项目已有的只读运行观测，保留原始证据及来源。执行者补跑其他可用取证路径；工具仍无法证实的事项带着具体缺口进入评审，由用户确认业务解释或补充证据。
+首次整理先按页面汇总范围内的接口、指标和联动，再按组件记录用途、差异与关联。共享实现核对一次，逐组件复用证据。用适用的提取器收集线索，对照相关实现纠正误报、补齐遗漏。
 
-提取结果是待核线索。执行者读取相关实现，逐条核对脚本线索并独立寻找遗漏。源码足以证实的漏项直接补入盘点和候选，附代码位置。脚本误报保留排除依据，解释不准确时采用核实后的口径。只有源码和可用运行证据仍无法确认的事项进入评审缺口。
-
-取证时建立指标依赖清单，覆盖直接展示的指标及公式引用的基础指标；沿状态与回调双向追踪组件联动。接口逐字段梳理与入稿条件分别判定，具体要求见取证规则。
+证据能支持结论时结束该项。静态证据不足且观测结果会影响处置时，再定向使用已有的只读观测。找不到可核对的具体来源时，记录缺口和补齐条件，继续其他项。
 
 读取失败不能视为无存量。复用对象时用 [search_knowledge_objects](references/contracts/search-knowledge-objects.md) 定位，再用 [read_knowledge_object_version](references/contracts/read-knowledge-object-version.md) 读取明确版本；[list_knowledge_object_versions](references/contracts/list-knowledge-object-versions.md) 仅用于定位历史。用 currentVersionId 判定提交工具，用实质存量判定全量或差量候选。用 [read_knowledge_draft](references/contracts/read-knowledge-draft.md) 检查唯一待审草稿及人工修订；遇到待审核草稿时，必读[草稿流程](references/draft-workflow.md)第 1 节，核对数量、类型、人工修订和基准冲突。
 
@@ -43,18 +41,18 @@ description: Use when the user explicitly asks to organize or update a component
 
 本技能生成的新计划须按[结构化检查点](references/review-checkpoints.md)提供 discovery 和逐组件 review，兼容旧客户端的简式计划仅用于已有调用。
 
-候选提交前调用 `validate_knowledge_coverage`，保留返回的 coverageDigest 与 approvalToken。校验通过只证明计划通过工具校验；逐项核对已查位置、具体缺口、剩余取证手段与补齐条件。有可行手段时继续查，不能用 blocked 跳过核对。
+候选提交前调用 `validate_knowledge_coverage`，保留返回的 coverageDigest 与 approvalToken。确认每项证据支持其处置结论；受阻项记录已查位置、缺口和补齐条件。
 
 ## 4. 连续推进至交回节点
 
 准备审批汇总前必读[草稿流程](references/draft-workflow.md)第 3 节。涉及首次登记时，必读第 2 节的临时 ID 映射与交互限制。
 
-只读调研在同一任务内连续执行，无需用户回复“继续”。中间发现用进度消息汇报。交回用户前完成所有可查项，并按实际结果执行：
+只读取证在同一任务内推进。所有范围内盘点项都有结论或具体缺口后，按结果汇报：
 
 - **完整候选待审批**。展示逐项结论、基准、changeId、操作、实质内容和证据、覆盖校验码，以及是否建立登记或替换草稿。
 - **部分候选待审批**。附同样的汇总，逐项列出受阻证据、具体缺口和补齐条件，明确要求批准部分提交。
 - **无实质差异**。逐项给出依据，记录零候选，保留已有草稿。
-- **受阻需补充**。用尽可行的只读取证路径后，说明具体需要用户补充的信息或外部条件和已完成的盘点。
+- **受阻需补充**。说明已完成的盘点、待补证据及所需信息或外部条件。
 
 ## 5. 获批后提交与回读
 
