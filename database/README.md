@@ -16,6 +16,12 @@ init.sql 面向 MySQL 8.0，在本机 zhituo 库创建需求文档中的 11 张�
 
 当前表结构沿用来源系统自增主键；后续新增业务写入的 ID 生成需另行核对项目 CUuid 约定，不能直接将字符串 CUuid 写入 bigint。
 
+## 草稿正文核对
+
+`knowledge_change_draft.payload` 使用 `utf8mb4`。草稿超过 60,000 字节时，服务可能保存带 `_knowledgePayloadEncoding: "gzip-base64-v1"` 的 JSON，其中 `data` 是 UTF-8 草稿正文经过 gzip 压缩再做 Base64 编码后的文本。组件详情页和 `read_knowledge_draft` 会通过服务端读取已解压的草稿，核对中文时以它们返回的正文为准。
+
+对照 MySQL 原值时，使用 `mysql --default-character-set=utf8mb4` 查询目标草稿。遇到带上述标记的记录，按 Base64 解码、gzip 解压、UTF-8 解码的顺序查看正文。
+
 ## 知识代码目录迁移
 
 新库使用knowledge-schema.sql，再执行knowledge-data.sql。旧库执行unify-knowledge-code-locations.sql，不能用CREATE TABLE IF NOT EXISTS升级已有表。

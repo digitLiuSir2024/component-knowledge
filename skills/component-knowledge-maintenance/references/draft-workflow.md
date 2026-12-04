@@ -10,7 +10,7 @@
 
 用首次提交工具传原始 `sourceRevision` 和同一有序接口列表。组件正文候选使用 `COMPONENT CREATE`，`objectId` 为 `new:component`，两项版本字段均为 null，`content.componentId` 仍为页面内组件 ID。指向新组件的 `APPLICABILITY.content.targetId`（仅当 targetType 为 COMPONENT）和 `COMPONENT_RELATION.content.targetComponentId` 可用同一临时键。本组件的 INTERACTION.content.componentId 必须使用正式数据库 ID。首次登记前仍要查完交互证据，标为已取证、待正式 ID。登记及回读后，用正式 ID 重读基准和现有草稿，合并交互及其依赖候选，重新校验并取得审批。其他对象按自身契约填写。首次草稿保存时建立组件登记，草稿随后被丢弃时登记保留。遇基准冲突时重新读取，再按最新登记和草稿合并规则处理。
 
-通过 MCP 回读草稿，核对请求的四项业务身份、草稿的正式组件数据库 ID 和 `beforeObjects` 中的 COMPONENT 身份。以该数据库 ID 对实际发送的候选副本应用契约映射，比较 `CREATE → UPDATE`、组件对象 ID 和上述目标引用，按 changeId 逐项核对其他字段。汇报登记结果及已验证的映射。
+通过 MCP 回读草稿，核对四项业务身份、正式组件数据库 ID 和 `beforeObjects` 中的 COMPONENT 身份。对实际发送的候选副本应用契约映射，比较 `CREATE → UPDATE`、组件对象 ID 和目标引用，按 changeId 核对其他字段。后续交互候选复用首轮证据，只对正式 ID、变动的证据和受影响候选补做取证或映射，再按上段重读基准、校验和审批。
 
 ## 3. 提交前汇总与用户审批
 
@@ -39,6 +39,8 @@ python3 check_submission_baseline.py --plan coverage-plan.json --digest 已获�
 提交前逐项对照 TODO 和盘点记录。每个对象类型、接口和已发现的实质差异都要有证据及处置结果：纳入候选、有依据的无变化或不适用、冲突待核实、缺证据受阻。发现漏项就回到对应代码或契约补查；有证据支持的候选全部纳入。个别项仍受阻时继续交付已核实的候选，并记录缺失证据、影响范围及续办所需条件。
 
 提交后用 [read_knowledge_draft](contracts/read-knowledge-draft.md) 核对服务保存的状态、候选及问题，不绕过页面确认。提交会整份替换唯一待确认草稿，返回替代草稿的 ID。以最近读取的人工修订为合并输入。若遇 10111，提示先处理现有草稿；基准发生变化时重新读取正式版和待确认草稿后再合并。
+
+核对中文时，使用该工具返回的正文。数据库草稿字段若带 `_knowledgePayloadEncoding: "gzip-base64-v1"`，其中 `data` 是压缩后的 Base64 文本，由服务端解压。若回读失败，先核对 `KNOWLEDGE_API_BASE` 是否指向运行知识维护接口的服务。
 
 宣布整理完成前必须校验完整证据链。按对象和接口逐项串起：盘点范围和定位依据 → MCP 存量身份及固定版本（无登记时记录查询结果）→ 已核对的会话、meta、前后端代码或契约及具体位置 → 实质差异或无变化的判断 → 候选操作或无需提交的依据 → 提交后的草稿回读结果（无变更时记录零候选核对结果）。证据需能支持对应结论，标明 FACT、INFERENCE 或 REQUIREMENT。接口证据须覆盖实际调用到后端处理及逐层字段；规则证据须追到实际计算或状态来源。提交后以实际发送的 Change 清单为预期，通过 MCP 按草稿 ID 重新读取知识库中保存的草稿。核对组件身份和基准版本，按 changeId 逐项检查数量、操作、对象 ID、基准及目标版本、完整 content（含嵌套字段）、证据、分组和确认状态，并检查服务返回的问题。仅接受契约明确规定的服务端标识映射或规范化，记录差异及其依据。提交接口返回成功只表明服务已受理，回读一致才可报告草稿保存校验通过。
 

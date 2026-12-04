@@ -4,7 +4,7 @@
     "pageIdentity": {
       "systemCode": "S",
       "projectCode": "P",
-      "pagePath": "/page.html"
+      "pagePath": "src/pages/Report/index.tsx"
     },
     "components": {
       "MetricsStrip": {
@@ -85,7 +85,7 @@
       "request": {
         "systemCode": "S",
         "projectCode": "P",
-        "pagePath": "/page.html",
+        "pagePath": "src/pages/Report/index.tsx",
         "componentId": "MetricsStrip",
         "requestId": "example-coverage-plan-001",
         "baseVersionId": "v1",
