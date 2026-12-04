@@ -17,7 +17,7 @@ description: Use when the user explicitly asks to organize or update a component
 
 ## 1. 定位并建立盘点清单
 
-按[会话组件快照](references/coverage-bindings.md)确认页面身份和登记，再构建快照并生成盘点范围。新页面登记并回读确认后再处理组件。按返回顺序处理（子组件优先），未登记模块仍可作为行为证据。
+按[会话组件快照](references/coverage-bindings.md)确认入口文件，以相对前端项目根目录的源文件路径作为 `pagePath`。新页面登记并回读确认后再构建快照和盘点范围。按返回顺序处理（子组件优先），未登记模块仍可作为行为证据。
 
 取证前列出可见 TODO（定位、取证、校验、审批、提交回读、汇报），更新进度并记录受阻项。
 

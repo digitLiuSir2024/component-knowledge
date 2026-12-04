@@ -69,7 +69,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("frontend_root", type=Path)
     parser.add_argument("page_name", help="src/pages 下的目录名")
-    parser.add_argument("page_path", help="已核实的知识服务登记路径")
     parser.add_argument("--system-code", help="已核实的系统编码")
     parser.add_argument("--project-code", help="已核实的项目编码")
     parser.add_argument("--verified", default="{}", help="按组件 ID 补录已核实的源码和装配关系（JSON）")
@@ -77,6 +76,8 @@ def main():
     if Path(args.page_name).name != args.page_name or args.page_name in ("", ".", ".."):
         parser.error("page_name 必须是单个页面目录名")
 
+    page_dir = Path("src/pages") / args.page_name
+    page_entry = page_dir / "index.tsx"
     gaps = []
     config = read_config(args.frontend_root / "public/env_control.js", gaps)
     services = config.get("services")
@@ -85,14 +86,14 @@ def main():
     identity = {
         "systemCode": args.system_code or config.get("systemCode"),
         "projectCode": args.project_code or config.get("projectCode"),
-        "pagePath": args.page_path,
+        "pagePath": page_entry.as_posix(),
     }
     snapshot = None
     try:
+        require((args.frontend_root / page_entry).is_file(), f"找不到页面入口文件：{page_entry}")
         verified = json.loads(args.verified, object_pairs_hook=unique_object)
         require(isinstance(verified, dict), "补录必须是按组件 ID 索引的对象")
-        registry = (args.frontend_root / "src/pages" / args.page_name
-                    / "other/metadata/components.registry.json")
+        registry = args.frontend_root / page_dir / "other/metadata/components.registry.json"
         components = read_components(registry, verified, gaps)
         missing = [key for key, value in identity.items() if not isinstance(value, str) or not value.strip()]
         require(not missing, f"页面身份缺少有效字段：{', '.join(missing)}")
