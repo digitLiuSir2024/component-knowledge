@@ -367,6 +367,9 @@ def dispatch(message, initialized):
 
 def main():
     """Read newline-delimited JSON-RPC. Stdout is reserved for MCP messages."""
+    sys.stdin.reconfigure(encoding="utf-8", errors="strict")
+    sys.stdout.reconfigure(encoding="utf-8", errors="strict", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     cli = argparse.ArgumentParser()
     cli.add_argument("--describe", action="store_true", help="打印工具声明，不连接后端")
     args = cli.parse_args()

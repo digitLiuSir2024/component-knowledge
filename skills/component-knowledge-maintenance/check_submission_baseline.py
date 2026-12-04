@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from coverage_check import PAGE_KEYS, require, scope, validate
 
@@ -72,6 +73,8 @@ def verify_batch(plan, digest, inputs):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="strict", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("plan", "context", "pending", "approved-pending"):
         parser.add_argument(f"--{name}", type=Path, required=name == "plan")
@@ -86,7 +89,7 @@ def main():
         parser.error("单组件模式须指定 --component 和 --context")
 
     def read(path):
-        return json.loads(path.read_text()) if path is not None else None
+        return json.loads(path.read_text(encoding="utf-8")) if path is not None else None
 
     try:
         if args.batch_context:

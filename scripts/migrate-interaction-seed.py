@@ -237,6 +237,8 @@ def migrate(base, plan, mapping_path, publish):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="strict", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--sql", default=str(DEFAULT_SQL))
     cli.add_argument("--mapping", default=str(DEFAULT_MAPPING))
