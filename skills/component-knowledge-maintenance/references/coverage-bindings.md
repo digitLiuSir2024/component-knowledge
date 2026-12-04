@@ -1,8 +1,32 @@
 # 会话组件快照
 
-从用户会话和项目配置确认 `systemCode`、`projectCode`、`pagePath`。后端登记路径由项目或用户提供。在查询基准时核对该页面与组件。多个页面允许使用相同的组件 ID。
+## 确认页面身份
 
-从项目清单或源码建立以下中立结构。任意框架、清单文件名和目录均可使用。覆盖整页时纳入已确认的全部组件。覆盖子树时可使用已确认的页面组件清单，再通过 root 选出子树。
+- 从 `public/env_control.js` 提取 `systemCode`、`projectCode` 和业务服务配置。结合请求封装核对当前环境及 `interfaces[].address`，记录配置和调用位置。
+- 从 `src/routes.tsx` 定位页面入口，核实知识服务使用的 `pagePath`。
+
+## 页面登记
+
+用 `list_legacy_records` 查询 `PAGE`，按 `system_code`、`project_code`、`page_path` 精确匹配。
+
+- **已登记**：复用现有页面。
+- **未登记**：核实名称和路径，获明确授权后用 `upsert_legacy_record` 登记 `PAGE`（`confirmWrite=true`，主键由服务端生成）。回读确认后继续。管理写入不可用时，记录待登记页面和原因。
+
+[登记工具契约](contracts/knowledge-ingestion.md)
+
+## 构建快照
+
+逐页从 `src/pages/<PageName>/other/metadata/components.registry.json` 提取组件 ID、名称、源码位置和接口依赖线索。按实际装配填写 `assemblyParents`，直属页面填 `page`，共享组件可填多个父级。
+
+从技能目录运行只读脚本。每次处理一页。
+
+```sh
+python3 build_registry_snapshot.py "$frontend_root" "$page_name" "$page_path"
+```
+
+脚本支持静态 JSON 对象、JSON 对象赋值及默认导出。检查输出的 `gaps`，用会话、配置、源码和 MCP 只读结果核实缺项。用 `--system-code`、`--project-code` 补录编码，用 `--verified` 按组件 ID 补录 `source` 或 `assemblyParents`。
+
+每份 `registrySnapshot` 包含页面身份和已确认的组件。可选的 `apiDependencies` 用于附带接口线索。
 
 ```json
 {
@@ -11,15 +35,13 @@
     "MetricsStrip": {
       "id": "MetricsStrip",
       "name": "核心指标总览",
-      "source": "src/MetricsStrip.tsx",
+      "source": "src/pages/Report/components/MetricsStrip/index.tsx",
       "assemblyParents": ["page"]
     }
   }
 }
 ```
 
-`source` 是取证位置。工具只读取请求中的快照数据。`assemblyParents` 支持共享装配，`page` 是保留的页面根标识。接口线索可通过 `apiDependencies` 附带，实际契约沿源码和知识服务核对。
+## 生成盘点范围
 
-将快照传给 `knowledge_coverage_scope` 的 `registrySnapshot`，并原样放进 `coveragePlan.registrySnapshot`。coveragePlan 包含页面身份、范围和快照；`coverageDigest` 是该计划的 SHA-256 摘要。仅兼容旧调用：在未传 `registrySnapshot` 时必须显式设置 `KNOWLEDGE_PAGE_BINDINGS`，不再读取用户目录下的默认绑定文件。
-
-知识读取和草稿提交依赖实现知识维护契约的服务，由 MCP 运行环境配置 `KNOWLEDGE_API_BASE`。
+将有效的 `registrySnapshot` 传给 `knowledge_coverage_scope`，并原样写入 `coveragePlan.registrySnapshot`。整页用 `root=page`，子树用 `root=<组件 ID>`。
