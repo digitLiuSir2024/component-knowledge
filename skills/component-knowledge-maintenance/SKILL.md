@@ -17,7 +17,7 @@ description: Use when the user explicitly asks to organize or update a component
 
 ## 1. 定位并建立盘点清单
 
-从当前会话、项目配置、组件清单和实际装配确认系统、项目、登记页面路径、页面内组件 ID 和源码位置。范围仍不明确时继续查配置与源码，确需用户提供信息才交回。按[会话组件快照](references/coverage-bindings.md)构建 registrySnapshot，调用 `knowledge_coverage_scope`。整页用 root=page，子树用组件 ID。按返回顺序处理，子组件优先；未登记的内部模块也作为实际行为证据。旧绑定仅作用户认可的备用来源。
+定位目标前端项目根目录，从 `public/env_control.js` 提取系统、项目和业务服务信息，从 `src/pages/<PageName>/other/metadata/components.registry.json` 提取各目标页面的组件信息。按[会话组件快照](references/coverage-bindings.md)核对登记页面路径、组件装配和接口服务归属，再构建 `registrySnapshot` 并调用 `knowledge_coverage_scope`。整页用 `root=page`，子树用组件 ID。按返回顺序处理，子组件优先，未登记的内部模块也作为实际行为证据。旧绑定仅作用户认可的备用来源。
 
 开始取证前发出可见 TODO，包含定位、读取与取证、逐项判定与校验、审批、提交回读和汇报。后续更新实际进度，单项受阻注明原因并继续其他项。
 
