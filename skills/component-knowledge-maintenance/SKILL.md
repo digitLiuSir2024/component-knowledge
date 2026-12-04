@@ -17,7 +17,16 @@ description: Use when the user explicitly asks to organize or update a component
 
 ## 1. 定位并建立盘点清单
 
-按[会话组件快照](references/coverage-bindings.md)确认页面身份和登记，再构建快照并生成盘点范围。新页面登记并回读确认后再处理组件。按返回顺序处理（子组件优先），未登记模块仍可作为行为证据。
+按[会话组件快照](references/coverage-bindings.md)确认入口文件，以相对前端项目根目录的源文件路径作为 `pagePath`。新页面登记并回读确认后再构建快照和盘点范围。按返回顺序处理（子组件优先），未登记模块仍可作为行为证据。
+
+用 `list_legacy_records` 查 `PAGE`，按 `system_code`、`project_code`、`page_path` 精确匹配。按结果继续：
+
+| 结果 | 下一步 |
+| --- | --- |
+| 命中页面 | 复用登记，构建快照和盘点范围。 |
+| 查询成功但无记录 | 核对页面身份和已知旧路由。确认有同页旧记录时，先报告并等迁移确认。确认未登记时，获明确授权后用 `upsert_legacy_record` 登记并回读。等待期间可做独立的只读取证。 |
+| `read_component_knowledge` 返回 `10100` | 回到本表核对页面身份。复用同一身份已成功的 `PAGE` 查询结果。已有登记但结果矛盾时记录缺口，不重复登记。 |
+| MCP 返回 `10000` | 核对当前调用的必填参数、类型和字段白名单。找到具体错误后修正再试。仍无明确修正依据时记录缺口，继续独立取证，不轮换实体试探。 |
 
 取证前列出可见 TODO（定位、取证、校验、审批、提交回读、汇报），更新进度并记录受阻项。
 
@@ -25,9 +34,11 @@ description: Use when the user explicitly asks to organize or update a component
 
 开始取证前必读[存量与取证规则](references/evidence.md)第 1–2 节，按其中的盘点口径和证据要求执行。
 
+同批读取路径已知且互不依赖的文件。先从组件入口定位并同批读已知的 hook、API 封装和类型。确认实际接口后，同批读已定位的 Controller、Service、Mapper 和 DTO。下一批只跟进本批发现且会影响盘点结论的依赖。各阶段在触发时读取对应章节和工具契约。
+
 沿前端装配、状态、回调和请求追到后端路由、业务计算、查询、DTO、校验与序列化。分别列出直接接口、上游接口及新发现的接口。用已核实的有序方法和服务地址调用 [read_component_knowledge](references/contracts/read-component-knowledge.md)，不传 meta。涉及交互与联动时，用 [read_component_interactions](references/contracts/interaction-graph.md) 读取当前或指定版本交互图，以版本图而非旧表为取证基准。接口列表变化时，用更新后的有序清单重新读取，核对新接口及最新存量；首次基线使用新 sourceRevision。若候选或基准已经获批且发生变化，重新校验和审批。
 
-首次整理先按页面汇总范围内的接口、指标和联动，再按组件记录用途、差异与关联。共享实现核对一次，逐组件复用证据。用适用的提取器收集线索，对照相关实现纠正误报、补齐遗漏。
+首次整理先按页面汇总范围内的接口、指标和联动，再按组件记录用途、差异与关联。共享实现核对一次，逐组件复用证据。按[提取器示例](references/review-checkpoints.md)第 1 节收集线索，`--dto` 的接口键从当前盘点范围的 `requiredItems` 原样复制。对照相关实现纠正误报、补齐遗漏。
 
 证据能支持结论时结束该项。静态证据不足且观测结果会影响处置时，再定向使用已有的只读观测。找不到可核对的具体来源时，记录缺口和补齐条件，继续其他项。
 

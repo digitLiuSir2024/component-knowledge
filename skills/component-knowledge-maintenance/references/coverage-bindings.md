@@ -3,13 +3,14 @@
 ## 确认页面身份
 
 - 从 `public/env_control.js` 提取 `systemCode`、`projectCode` 和业务服务配置。结合请求封装核对当前环境及 `interfaces[].address`，记录配置和调用位置。
-- 从 `src/routes.tsx` 定位页面入口，核实知识服务使用的 `pagePath`。
+- 从 `src/routes.tsx` 定位实际入口文件。`pagePath` 使用相对前端项目根目录的源文件路径，保留目录、大小写和扩展名，例如 `src/pages/Report/index.tsx`。路由 URL 只用于定位入口。
 
 ## 页面登记
 
 用 `list_legacy_records` 查询 `PAGE`，按 `system_code`、`project_code`、`page_path` 精确匹配。
 
 - **已登记**：复用现有页面。
+- **原先按路由登记**：源文件路径查不到且确认同一页面已有路由记录时，先报告旧记录和目标路径，待确认迁移后继续，避免重复登记。
 - **未登记**：核实名称和路径，获明确授权后用 `upsert_legacy_record` 登记 `PAGE`（`confirmWrite=true`，主键由服务端生成）。回读确认后继续。管理写入不可用时，记录待登记页面和原因。
 
 [登记工具契约](contracts/knowledge-ingestion.md)
@@ -21,22 +22,23 @@
 从技能目录运行只读脚本。每次处理一页。
 
 ```sh
-python3 build_registry_snapshot.py "$frontend_root" "$page_name" "$page_path"
+python3 build_registry_snapshot.py "$frontend_root" "$page_name"
 ```
 
-脚本支持静态 JSON 对象、JSON 对象赋值及默认导出。检查输出的 `gaps`，用会话、配置、源码和 MCP 只读结果核实缺项。用 `--system-code`、`--project-code` 补录编码，用 `--verified` 按组件 ID 补录 `source` 或 `assemblyParents`。
+脚本从现有的 `src/pages/<PageName>/index.tsx` 生成 `pagePath`。配置支持静态 JSON 对象、JSON 对象赋值及默认导出。检查输出的 `gaps`，用会话、配置、源码和 MCP 只读结果核实缺项。用 `--system-code`、`--project-code` 补录编码，用 `--verified` 按组件 ID 补录 `source` 或 `assemblyParents`。
 
-每份 `registrySnapshot` 包含页面身份和已确认的组件。可选的 `apiDependencies` 用于附带接口线索。
+每份 `registrySnapshot` 包含页面身份和已确认的组件。可选的 `apiDependencies` 是对象数组，每项包含 `role`（`direct` 或 `upstream`）和非空 `apiId`。下面的依赖会在盘点范围的 `requiredItems` 中生成 `direct:search`。
 
 ```json
 {
-  "pageIdentity": {"systemCode": "S", "projectCode": "P", "pagePath": "/page.html"},
+  "pageIdentity": {"systemCode": "S", "projectCode": "P", "pagePath": "src/pages/Report/index.tsx"},
   "components": {
     "MetricsStrip": {
       "id": "MetricsStrip",
       "name": "核心指标总览",
       "source": "src/pages/Report/components/MetricsStrip/index.tsx",
-      "assemblyParents": ["page"]
+      "assemblyParents": ["page"],
+      "apiDependencies": [{"role": "direct", "apiId": "search"}]
     }
   }
 }
