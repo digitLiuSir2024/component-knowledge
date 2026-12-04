@@ -102,6 +102,26 @@ def describe():
     return result
 
 
+def sanitize_surrogates(value):
+    """Convert UTF-16 pairs to characters and replace unpaired surrogates."""
+    if isinstance(value, str) and any(0xD800 <= ord(char) <= 0xDFFF for char in value):
+        return value.encode("utf-16-le", errors="surrogatepass").decode("utf-16-le", errors="replace")
+    if isinstance(value, list):
+        return [sanitize_surrogates(item) for item in value]
+    if isinstance(value, dict):
+        result = {sanitize_surrogates(key): sanitize_surrogates(item) for key, item in value.items()}
+        if len(result) != len(value):
+            raise ValueError("JSON 对象包含 Unicode 修复后重复的键")
+        return result
+    return value
+
+
+def emit_line(message):
+    line = json.dumps(message, ensure_ascii=False)
+    sys.stdout.write(sanitize_surrogates(line) + "\n")
+    sys.stdout.flush()
+
+
 def approval_fingerprint(plan):
     payload = json.dumps(plan, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -239,6 +259,7 @@ def call_tool(name, arguments):
     """Forward a validated named operation; never accept a path from the model."""
     if name not in TOOLS or not isinstance(arguments, dict):
         raise ValueError("未知工具或参数格式不合法")
+    arguments = sanitize_surrogates(arguments)
     path, required, optional, _ = TOOLS[name]
     if set(arguments) - set((*required, *optional)):
         raise ValueError("包含工具未声明的参数")
@@ -266,10 +287,12 @@ def call_tool(name, arguments):
         elif key == "changes":
             if not isinstance(value, list):
                 raise ValueError("changes 必须是数组")
+        elif key == "expectedPendingDraft":
+            continue  # Validated below together with the draft identity and revision.
         elif not isinstance(value, str) or not value.strip():
             raise ValueError(f"缺少必填参数 {key}")
-    if "expectedPendingDraft" in arguments:
-        expected = arguments["expectedPendingDraft"]
+    if "expectedPendingDraft" in required:
+        expected = arguments.get("expectedPendingDraft")
         if not isinstance(expected, dict) or (expected and (
             set(expected) != {"id", "revision"} or not isinstance(expected["id"], str)
             or not expected["id"].strip() or type(expected["revision"]) is not int
@@ -357,7 +380,7 @@ def dispatch(message, initialized):
     if method == "tools/call":
         try:
             data = call_tool(params.get("name"), params.get("arguments", {}))
-            return {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}], "isError": False}, None
+            return {"content": [{"type": "text", "text": json.dumps(sanitize_surrogates(data), ensure_ascii=False)}], "isError": False}, None
         except ValueError as cause:
             return {"content": [{"type": "text", "text": str(cause)}], "isError": True}, None
         except Exception as cause:
@@ -374,7 +397,7 @@ def main():
     cli.add_argument("--describe", action="store_true", help="打印工具声明，不连接后端")
     args = cli.parse_args()
     if args.describe:
-        sys.stdout.write(json.dumps({"tools": describe()}, ensure_ascii=False) + "\n")
+        emit_line({"tools": describe()})
         return
     initialized = False
     for line in sys.stdin:
@@ -396,8 +419,7 @@ def main():
                 except Exception as cause:
                     response = {"jsonrpc": "2.0", "id": message["id"],
                                 "error": {"code": -32603, "message": f"内部错误：{type(cause).__name__}: {cause}"}}
-        sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        emit_line(response)
 
 
 if __name__ == "__main__":
