@@ -10,8 +10,6 @@
 
 所有后端返回 `Result`：`code:integer`、`success:boolean`、`message:string`、`data:object|array|null`。业务失败也用 HTTP 200；MCP 桥接层把非 200 业务码转成 `isError:true` 的文本。
 
-MCP 请求参数和工具结果按 UTF-8 处理。孤立的 UTF-16 代理码位替换为 `U+FFFD`，有效代理对转为对应字符。若修复导致 JSON 对象键重复，工具返回 `isError:true`。覆盖校验和草稿提交都使用修复后的参数。
-
 ## 身份与命名
 
 - 页面身份：`systemCode`、`projectCode`、`pagePath`，均为非空字符串。
