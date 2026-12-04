@@ -1,16 +1,32 @@
 # 会话组件快照
 
-## 按前端项目结构取证
+## 确认页面身份
 
-1. 静态读取前端根目录的 `public/env_control.js`，按实际字段和引用提取系统编码 `systemCode`、项目编码 `projectCode`，以及配置中已有的业务服务编码、地址与环境映射。结合所查环境和前端请求封装确认接口使用的服务，再按知识接口契约核对 `interfaces[].address` 所需的服务标识地址。保留配置字段与调用位置作为依据。
-2. 按用户指定的页面或 URL，从 `src/routes.tsx` 核对实际加载的 `src/pages/<PageName>/index.tsx`，再读取该页面的 `other/metadata/components.registry.json`。梳理多个页面时逐页读取各自清单。知识服务的 `pagePath` 采用已核实的登记路径，只有证据表明登记路径与前端 URL 一致时才直接使用路由值。
-3. 从每页清单提取组件 ID、名称、源码位置及已有的装配和接口依赖线索。ID、名称取实际登记字段，例如 `meta.id` 和 `title`。从页面和对应区块入口核对装配关系，按需跟踪 `components/<Section>/components/`、`components/common/`、`data/` 与 `other/state/` 中的相关引用。用实际装配填充 `assemblyParents`，直接由页面装配的组件填 `page`。组件 ID 在页面内使用，不同页面可以使用相同 ID。
+- 从 `public/env_control.js` 提取 `systemCode`、`projectCode` 和业务服务配置。结合请求封装核对当前环境及 `interfaces[].address`，记录配置和调用位置。
+- 从 `src/routes.tsx` 定位页面入口，核实知识服务使用的 `pagePath`。
 
-配置或清单缺失、字段含义有歧义、登记与实现有冲突时，记录涉及的文件、字段和差异，再查当前会话、项目已有配置或清单、实际实现及可用的 MCP 只读证据。保留已核实的信息，身份仍无法唯一确定时说明缺口。清单缺失不等于页面没有组件。
+## 页面登记
+
+用 `list_legacy_records` 查询 `PAGE`，按 `system_code`、`project_code`、`page_path` 精确匹配。
+
+- **已登记**：复用现有页面。
+- **未登记**：核实名称和路径，获明确授权后用 `upsert_legacy_record` 登记 `PAGE`（`confirmWrite=true`，主键由服务端生成）。回读确认后继续。管理写入不可用时，记录待登记页面和原因。
+
+[登记工具契约](contracts/knowledge-ingestion.md)
 
 ## 构建快照
 
-按页面建立以下结构。整页范围纳入已确认的全部组件，子树范围使用所在页快照并由 `root` 选出对应子树。
+逐页从 `src/pages/<PageName>/other/metadata/components.registry.json` 提取组件 ID、名称、源码位置和接口依赖线索。按实际装配填写 `assemblyParents`，直属页面填 `page`，共享组件可填多个父级。
+
+从技能目录运行只读脚本。每次处理一页。
+
+```sh
+python3 build_registry_snapshot.py "$frontend_root" "$page_name" "$page_path"
+```
+
+脚本支持静态 JSON 对象、JSON 对象赋值及默认导出。检查输出的 `gaps`，用会话、配置、源码和 MCP 只读结果核实缺项。用 `--system-code`、`--project-code` 补录编码，用 `--verified` 按组件 ID 补录 `source` 或 `assemblyParents`。
+
+每份 `registrySnapshot` 包含页面身份和已确认的组件。可选的 `apiDependencies` 用于附带接口线索。
 
 ```json
 {
@@ -19,15 +35,13 @@
     "MetricsStrip": {
       "id": "MetricsStrip",
       "name": "核心指标总览",
-      "source": "src/MetricsStrip.tsx",
+      "source": "src/pages/Report/components/MetricsStrip/index.tsx",
       "assemblyParents": ["page"]
     }
   }
 }
 ```
 
-`source` 是取证位置。工具只读取请求中的快照数据。`assemblyParents` 支持共享装配，`page` 是保留的页面根标识。接口线索可通过 `apiDependencies` 附带，实际契约沿源码和知识服务核对。
+## 生成盘点范围
 
-将快照传给 `knowledge_coverage_scope` 的 `registrySnapshot`，并原样放进 `coveragePlan.registrySnapshot`。coveragePlan 包含页面身份、范围和快照；`coverageDigest` 是该计划的 SHA-256 摘要。仅兼容旧调用：在未传 `registrySnapshot` 时必须显式设置 `KNOWLEDGE_PAGE_BINDINGS`，不再读取用户目录下的默认绑定文件。
-
-知识读取和草稿提交依赖实现知识维护契约的服务，由 MCP 运行环境配置 `KNOWLEDGE_API_BASE`。
+将有效的 `registrySnapshot` 传给 `knowledge_coverage_scope`，并原样写入 `coveragePlan.registrySnapshot`。整页用 `root=page`，子树用 `root=<组件 ID>`。
