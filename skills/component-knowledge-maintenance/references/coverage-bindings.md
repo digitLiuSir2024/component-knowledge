@@ -27,7 +27,7 @@ python3 build_registry_snapshot.py "$frontend_root" "$page_name"
 
 脚本从现有的 `src/pages/<PageName>/index.tsx` 生成 `pagePath`。配置支持静态 JSON 对象、JSON 对象赋值及默认导出。检查输出的 `gaps`，用会话、配置、源码和 MCP 只读结果核实缺项。用 `--system-code`、`--project-code` 补录编码，用 `--verified` 按组件 ID 补录 `source` 或 `assemblyParents`。
 
-每份 `registrySnapshot` 包含页面身份和已确认的组件。可选的 `apiDependencies` 用于附带接口线索。
+每份 `registrySnapshot` 包含页面身份和已确认的组件。可选的 `apiDependencies` 是对象数组，每项包含 `role`（`direct` 或 `upstream`）和非空 `apiId`。下面的依赖会在盘点范围的 `requiredItems` 中生成 `direct:search`。
 
 ```json
 {
@@ -37,7 +37,8 @@ python3 build_registry_snapshot.py "$frontend_root" "$page_name"
       "id": "MetricsStrip",
       "name": "核心指标总览",
       "source": "src/pages/Report/components/MetricsStrip/index.tsx",
-      "assemblyParents": ["page"]
+      "assemblyParents": ["page"],
+      "apiDependencies": [{"role": "direct", "apiId": "search"}]
     }
   }
 }

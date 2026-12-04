@@ -5,10 +5,14 @@
 从注册表、组件装配、调用点和计算表达式先记录线索，再填写 review。coveragePlan.discovery 使用组件 ID 为键，每个组件下填 metrics、interactions、interfaces 三个字典，键为稳定盘点键，值为来源位置。登记接口键为 direct:接口 ID 或 upstream:接口 ID。新发现接口也使用对应角色键。即使某类无项目也填空字典。用本次核实的快照和目标范围运行只读提取器，整页使用 `--root page`。
 
 ```shell
-python3 extract_review_clues.py --snapshot snapshot.json --project-root /path/to/frontend --root ComponentId --rate-source /path/to/MetricService.java
+python3 extract_review_clues.py \
+  --snapshot snapshot.json --project-root /path/to/frontend --root MetricsStrip \
+  --dto direct:search /path/to/SearchRequest.java /path/to/SearchResponse.java
 ```
 
-按语言和代码结构选择输入。提取器支持注册表接口、TypeScript 常量字段元组、Java 显式 rate 调用和访问器关联。传 `--page-source` 可追踪 React 本地状态、引用该状态的异步调用和组件属性传递。传可重复的 `--dto 接口键 请求DTO.java 响应DTO.java` 可提取同目录对象、列表及无前缀的 `@JsonUnwrapped`。接口响应数据默认从 `response.data` 起算，按实际服务确认外层结构。
+将示例中的路径和组件 ID 换成本次已核实的值。`--dto` 可重复传入，每次按「接口键、请求 DTO 路径、响应 DTO 路径」填写。接口键从当前盘点范围的 `requiredItems` 原样复制，保留 `direct:` 或 `upstream:` 前缀。如果报「DTO 对应接口不在提取范围」，先核对本次快照、`--root` 和盘点输出是否一致，再修正参数。
+
+按语言和代码结构选择输入。提取器支持注册表接口、TypeScript 常量字段元组、Java 显式 rate 调用和访问器关联。传 `--rate-source` 指向相关 Java 计算源文件，传 `--page-source` 可追踪 React 本地状态、引用该状态的异步调用和组件属性传递。`--dto` 可提取同目录对象、列表及无前缀的 `@JsonUnwrapped`。接口响应数据默认从 `response.data` 起算，按实际服务确认外层结构。
 
 静态证据不足且结果会影响处置时，使用已有只读观测验证具体链路。运行证据可通过 `--observations runtime-observations.json` 合入线索，每项包含 `key`、`sourceComponent`、`targetComponent`、`triggerEvidence`、`effectEvidence`。观测为空或失败时，将未证实的链路记为缺口。
 
