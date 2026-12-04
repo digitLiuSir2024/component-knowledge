@@ -1,8 +1,10 @@
-import json, os, subprocess, urllib.request, pathlib, re
+import json, os, subprocess, urllib.request, pathlib, re, sys
+sys.stdout.reconfigure(encoding="utf-8", errors="strict", newline="\n")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
 root=pathlib.Path(__file__).resolve().parents[2]
-identity=json.loads((root/'docs/knowledge/validation/model-context/component-request.json').read_text())
+identity=json.loads((root/'docs/knowledge/validation/model-context/component-request.json').read_text(encoding="utf-8"))
 def http(base,path,payload):
- req=urllib.request.Request(base+path,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
+ req=urllib.request.Request(base+path,data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),headers={'Content-Type':'application/json'})
  with urllib.request.urlopen(req) as r: value=json.load(r)
  assert value['code']==200,(base,path,value)
  return value
@@ -11,11 +13,11 @@ for base in ['http://127.0.0.1:8081','http://127.0.0.1:5173/zhituo']:
  for path in ['/api/v1/knowledge/component-context','/api/v1/model-context/component','/api/v1/knowledge/maintenance/context']:
   value=http(base,path,identity);results[base+path]={'code':value['code'],'dataKeys':list(value['data'])}
 results['statistics']=http('http://127.0.0.1:5173/zhituo','/api/v1/reports/filters',{})['code']
-p=subprocess.Popen(['/usr/bin/python3',str(root/'skills/component-knowledge-maintenance/server.py')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,env={**os.environ,'KNOWLEDGE_API_BASE':'http://127.0.0.1:8081'})
+p=subprocess.Popen(['/usr/bin/python3',str(root/'skills/component-knowledge-maintenance/server.py')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf-8",errors="strict",env={**os.environ,'KNOWLEDGE_API_BASE':'http://127.0.0.1:8081'})
 def rpc(method,params={},notify=False):
  msg={'jsonrpc':'2.0','method':method,'params':params}
  if not notify: msg['id']=method
- p.stdin.write(json.dumps(msg)+'\n');p.stdin.flush()
+ p.stdin.write(json.dumps(msg, ensure_ascii=False)+'\n');p.stdin.flush()
  if notify:return
  value=json.loads(p.stdout.readline());assert 'error' not in value,value
  return value['result']
@@ -38,7 +40,7 @@ p.terminate();p.wait()
 skill=root/'skills/component-knowledge-maintenance'
 assert pathlib.Path('/Users/natasha/.codex/skills/component-knowledge-maintenance').resolve()==skill
 for f in skill.rglob('*.md'):
- for link in re.findall(r'\]\(([^)]+)\)',f.read_text()):
+ for link in re.findall(r'\]\(([^)]+)\)',f.read_text(encoding="utf-8")):
   if '://' not in link and not link.startswith('#'):assert (f.parent/link.split('#')[0]).exists(),(f,link)
 results['skillLinks']='passed'
 print(json.dumps(results,ensure_ascii=False,indent=2))

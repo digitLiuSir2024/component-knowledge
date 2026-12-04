@@ -3,6 +3,7 @@ import argparse
 from copy import deepcopy
 import json
 from pathlib import Path
+import sys
 
 from coverage_check import PAGE_KEYS, require
 
@@ -47,6 +48,11 @@ def verify(request, draft, draft_id):
         require(identity.get(key) == request[key], f"回读请求身份不匹配：{key}")
     for key in ("systemCode", "projectCode", "requestId"):
         require(draft.get(key) == request[key], f"草稿身份不匹配：{key}")
+    require("expectedPendingDraft" in request
+            and identity.get("expectedPendingDraft") == request["expectedPendingDraft"],
+            "回读请求基准不匹配：expectedPendingDraft")
+    expected_origin = "MIGRATION" if "sourceRevision" in request else "SESSION"
+    require(draft.get("origin") == expected_origin, f"草稿来源不匹配：{draft.get('origin')}，预期 {expected_origin}")
     require("baseVersionId" in draft and draft["baseVersionId"] == request.get("baseVersionId"),
             "草稿正式版本基准不匹配")
     if "sourceRevision" in request:
@@ -83,14 +89,16 @@ def verify(request, draft, draft_id):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="strict", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--readback", type=Path, required=True)
     parser.add_argument("--draft-id", required=True)
     args = parser.parse_args()
     try:
-        request = json.loads(args.request.read_text())
-        draft = json.loads(args.readback.read_text())
+        request = json.loads(args.request.read_text(encoding="utf-8"))
+        draft = json.loads(args.readback.read_text(encoding="utf-8"))
         result = verify(request, draft, args.draft_id)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
